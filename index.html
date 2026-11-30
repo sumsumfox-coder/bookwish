@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>✨ 圖書館許願池 ✨</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 全局字體設定：優先使用標楷體，配合圓潤繁體無襯線字型 */
+    body {
+      font-family: "DFKai-SB", "標楷體", "BiauKai", "Noto Sans TC", "PingFang HK", sans-serif;
+      background-color: #FFF9F2;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(224, 242, 254, 0.78) 0%, transparent 36%),
+        radial-gradient(circle at 88% 18%, rgba(255, 237, 213, 0.78) 0%, transparent 38%),
+        radial-gradient(circle at 20% 78%, rgba(236, 253, 245, 0.68) 0%, transparent 40%);
+      color: #263849;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 柔和浮動、閃爍與水波紋動畫 */
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes starPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    @keyframes waterRipple {
+      0% { transform: scale(0.35); opacity: 0.9; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+
+    @keyframes glowingBookRise {
+      0% { transform: translateY(25px) scale(0.75) rotate(-8deg); opacity: 0; }
+      55% { transform: translateY(-14px) scale(1.08) rotate(4deg); opacity: 1; }
+      80% { transform: translateY(-6px) scale(0.98) rotate(-2deg); opacity: 1; }
+      100% { transform: translateY(-10px) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .animate-float {
+      animation: floatGentle 4.2s ease-in-out infinite;
+    }
+
+    .animate-star-1 {
+      animation: starPulse 2.6s ease-in-out infinite;
+    }
+
+    .animate-star-2 {
+      animation: starPulse 3.1s ease-in-out 1.1s infinite;
+    }
+
+    .animate-book-rise {
+      animation: glowingBookRise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 觸控大按鈕回饋 */
+    .touch-btn {
+      transition: all 0.16s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .touch-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 班別選中狀態 */
+    .class-btn.selected {
+      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%) !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+      transform: translateY(-2px);
+    }
+
+    /* 圖書類別選中狀態 */
+    .cat-btn.selected {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%) !important;
+      border-color: #f59e0b !important;
+      color: #92400e !important;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.25);
+      transform: translateY(-2px);
+    }
+
+    /* 獨立分區白卡 */
+    .wish-card {
+      background-color: #ffffff;
+      border-radius: 2rem;
+      box-shadow: 0 10px 28px rgba(38, 56, 73, 0.06);
+    }
+
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF9F2;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="py-6 sm:py-9 px-4 sm:px-6">
+
+  <!-- 直向單欄分區容器（最大寬度 780px，適合 iPad 與電腦向下滑動瀏覽） -->
+  <div class="max-w-[780px] mx-auto space-y-7 sm:space-y-8">
+
+    <!-- ==================== 頂部橫幅：許願池與可愛書本精靈插畫 ==================== -->
+    <header class="relative rounded-[2.25rem] p-6 sm:p-8 bg-gradient-to-br from-[#fff3e6] via-[#ffffff] to-[#e0f2fe] border-2 border-[#bae6fd] shadow-lg text-center">
+      <!-- 右上角音效開／靜音切換按鈕 -->
+      <div class="flex justify-end mb-2 sm:mb-0 sm:absolute sm:top-5 sm:right-5">
+        <button id="soundToggleBtn" type="button"
+          class="touch-btn inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 hover:bg-[#f0f9ff] text-[#0369a1] border-2 border-[#bae6fd] text-[1.15rem] font-bold shadow-sm">
+          <span id="soundIcon" class="text-2xl">🔊</span>
+          <span id="soundText">音效開</span>
+        </button>
+      </div>
+
+      <!-- 柔和粉橘與水藍童趣 SVG 插畫 -->
+      <div class="w-64 sm:w-72 mx-auto mb-3 animate-float">
+        <svg viewBox="0 0 360 195" class="w-full h-auto drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- 柔和雲朵背景光暈 -->
+          <ellipse cx="180" cy="112" rx="152" ry="74" fill="#ffedd5" opacity="0.8"/>
+          <ellipse cx="180" cy="116" rx="122" ry="56" fill="#e0f2fe" opacity="0.85"/>
+
+          <!-- 閃爍魔法星與水泡泡 -->
+          <g class="animate-star-1">
+            <path d="M58 46L62 55L71 59L62 63L58 72L54 63L45 59L54 55L58 46Z" fill="#fbbf24"/>
+          </g>
+          <g class="animate-star-2">
+            <path d="M302 38L306 47L315 51L306 55L302 64L298 55L289 51L298 47L302 38Z" fill="#fb923c"/>
+          </g>
+          <circle cx="96" cy="30" r="5.5" fill="#38bdf8"/>
+          <circle cx="266" cy="76" r="5" fill="#f472b6"/>
+          <circle cx="76" cy="100" r="4.5" fill="#34d399"/>
+
+          <!-- 許願池粉橘尖頂涼亭屋蓋 -->
+          <path d="M98 70L180 20L262 70H98Z" fill="#fdba74" stroke="#ea580c" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M116 70L180 31L244 70H116Z" fill="#fed7aa"/>
+          <!-- 屋頂書本小徽章 -->
+          <circle cx="180" cy="50" r="13.5" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5"/>
+          <path d="M173 46H180V54H173V46ZM180 46H187V54H180V46Z" fill="#0284c7"/>
+
+          <!-- 溫潤木柱 -->
+          <rect x="116" y="70" width="12" height="58" rx="5" fill="#d97706"/>
+          <rect x="232" y="70" width="12" height="58" rx="5" fill="#d97706"/>
+
+          <!-- 可愛微笑小書本精靈（漂浮於許願池中央） -->
+          <g transform="translate(157, 71)">
+            <!-- 可愛小翅膀 -->
+            <path d="M2 15C-7 8 -9 19 2 22" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+            <path d="M44 15C53 8 55 19 44 22" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+            <!-- 書本身體 -->
+            <rect x="3" y="4" width="40" height="30" rx="6.5" fill="#ffffff" stroke="#0284c7" stroke-width="2.6"/>
+            <line x1="23" y1="4" x2="23" y2="34" stroke="#7dd3fc" stroke-width="2"/>
+            <!-- 微笑表情與紅撲撲臉頰 -->
+            <circle cx="13.5" cy="16" r="1.9" fill="#0f172a"/>
+            <circle cx="32.5" cy="16" r="1.9" fill="#0f172a"/>
+            <ellipse cx="10.5" cy="20" rx="2.6" ry="1.5" fill="#fda4af"/>
+            <ellipse cx="35.5" cy="20" rx="2.6" ry="1.5" fill="#fda4af"/>
+            <path d="M18.5 22Q23 26.5 27.5 22" stroke="#f97316" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+
+          <!-- 許願池石砌池邊與水波紋 -->
+          <ellipse cx="180" cy="142" rx="102" ry="31" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/>
+          <ellipse cx="180" cy="139" rx="85" ry="22" fill="#7dd3fc"/>
+          <ellipse cx="180" cy="139" rx="55" ry="12" stroke="#e0f2fe" stroke-width="2.5" stroke-dasharray="11 6"/>
+          <ellipse cx="180" cy="139" rx="26" ry="6" stroke="#ffffff" stroke-width="2.2"/>
+        </svg>
+      </div>
+
+      <h1 class="text-[2rem] sm:text-[2.45rem] font-bold text-[#0369a1] tracking-wide leading-tight">
+        ✨ 圖書館許願池 ✨
+      </h1>
+      <p class="text-[1.25rem] sm:text-[1.45rem] text-[#475569] font-bold mt-2">
+        寫下或拍下你想睇嘅好書，一齊豐富我哋嘅書架！
+      </p>
+    </header>
+
+    <!-- 友善柔和驗證提醒框（取代瀏覽器 alert） -->
+    <div id="friendlyAlert" class="hidden rounded-3xl p-5 bg-[#fff3e6] border-2 border-[#fdba74] text-[#9a3412] text-[1.25rem] sm:text-[1.35rem] font-bold text-center shadow-md flex items-center justify-center gap-3">
+      <span class="text-3xl shrink-0">🤗</span>
+      <span id="friendlyAlertMsg"></span>
+    </div>
+
+    <!-- ==================== 直向單欄 5 步分區表單 ==================== -->
+    <form id="wishingForm" novalidate class="space-y-7 sm:space-y-8">
+
+      <!-- 第 1 步：你係邊一班？ -->
+      <section id="step1Card" class="wish-card p-6 sm:p-8 border-2 border-[#bae6fd]">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#0284c7] text-white text-[1.35rem] font-bold flex items-center justify-center shrink-0 shadow-sm">1</span>
+            <h2 class="text-[1.45rem] sm:text-[1.55rem] font-bold text-[#0369a1]">第 1 步：你係邊一班？</h2>
+          </div>
+          <span class="px-3.5 py-1 rounded-full bg-[#e0f2fe] text-[#0369a1] text-[1.1rem] font-bold">必選</span>
+        </div>
+
+        <!-- 小學部：初小A、初小B、初小C、初小D、高小B、高小C -->
+        <div class="mb-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#fff3e6] text-[#c2410c] text-[1.15rem] font-bold mb-3 border border-[#fed7aa]">
+            <span>🌱</span>
+            <span>小學部</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <button type="button" data-class="初小A" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#bae6fd] bg-[#f0f9ff] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#0369a1] hover:bg-[#e0f2fe] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>初小A</span>
+            </button>
+            <button type="button" data-class="初小B" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#bae6fd] bg-[#f0f9ff] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#0369a1] hover:bg-[#e0f2fe] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>初小B</span>
+            </button>
+            <button type="button" data-class="初小C" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#bae6fd] bg-[#f0f9ff] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#0369a1] hover:bg-[#e0f2fe] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>初小C</span>
+            </button>
+            <button type="button" data-class="初小D" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#bae6fd] bg-[#f0f9ff] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#0369a1] hover:bg-[#e0f2fe] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>初小D</span>
+            </button>
+            <button type="button" data-class="高小B" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#bae6fd] bg-[#f0f9ff] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#0369a1] hover:bg-[#e0f2fe] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>高小B</span>
+            </button>
+            <button type="button" data-class="高小C" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#bae6fd] bg-[#f0f9ff] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#0369a1] hover:bg-[#e0f2fe] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>高小C</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 中學部：初中A、初中B、高中B、高中C -->
+        <div class="mb-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ecfdf5] text-[#047857] text-[1.15rem] font-bold mb-3 border border-[#a7f3d0]">
+            <span>🌿</span>
+            <span>中學部</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <button type="button" data-class="初中A" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#a7f3d0] bg-[#f0fdf4] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#047857] hover:bg-[#dcfce7] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>初中A</span>
+            </button>
+            <button type="button" data-class="初中B" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#a7f3d0] bg-[#f0fdf4] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#047857] hover:bg-[#dcfce7] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>初中B</span>
+            </button>
+            <button type="button" data-class="高中B" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#a7f3d0] bg-[#f0fdf4] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#047857] hover:bg-[#dcfce7] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>高中B</span>
+            </button>
+            <button type="button" data-class="高中C" class="touch-btn class-btn py-4 px-3 rounded-2xl border-2 border-[#a7f3d0] bg-[#f0fdf4] text-[1.25rem] sm:text-[1.35rem] font-bold text-[#047857] hover:bg-[#dcfce7] flex items-center justify-center gap-1.5">
+              <span class="check-mark hidden">✔</span><span>高中C</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 已選班別輸入欄（點選自動填入，亦支援手動修改） -->
+        <div class="bg-[#f8fafc] p-4 rounded-2xl border-2 border-[#e2e8f0] flex flex-col sm:flex-row sm:items-center gap-3">
+          <label for="selectedClassInput" class="text-[1.2rem] font-bold text-[#334155] shrink-0">
+            📌 已選班別：
+          </label>
+          <input type="text" id="selectedClassInput" placeholder="點選上方按鈕，或直接輸入班別"
+            class="w-full text-[1.25rem] font-bold text-[#0369a1] px-4 py-2.5 rounded-xl border-2 border-[#cbd5e1] bg-white focus:outline-none focus:border-[#0284c7]" />
+        </div>
+      </section>
+
+      <!-- 第 2 步：你叫咩名？ -->
+      <section id="step2Card" class="wish-card p-6 sm:p-8 border-2 border-[#fed7aa]">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#f97316] text-white text-[1.35rem] font-bold flex items-center justify-center shrink-0 shadow-sm">2</span>
+            <h2 class="text-[1.45rem] sm:text-[1.55rem] font-bold text-[#c2410c]">第 2 步：你叫咩名？</h2>
+          </div>
+          <span class="px-3.5 py-1 rounded-full bg-[#fff3e6] text-[#c2410c] text-[1.1rem] font-bold">必填</span>
+        </div>
+
+        <input type="text" id="studentNameInput" placeholder="請輸入學生姓名（例如：陳小明）"
+          class="w-full text-[1.35rem] sm:text-[1.45rem] px-5 py-4 rounded-2xl border-2 border-[#fed7aa] bg-[#fffaf5] focus:outline-none focus:border-[#f97316] mb-3.5" />
+
+        <div class="flex flex-wrap gap-2.5">
+          <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#fef3c7] text-[#92400e] text-[1.1rem] font-bold">
+            <span>😊</span><span>寫全名或英文名都得呀！</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#e0f2fe] text-[#0369a1] text-[1.1rem] font-bold">
+            <span>📖</span><span>新書到館時可以第一時間通知你</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- 第 3 步：想添置邊本書？（書名或影相二選一） -->
+      <section id="step3Card" class="wish-card p-6 sm:p-8 border-2 border-[#fde68a]">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#f59e0b] text-white text-[1.35rem] font-bold flex items-center justify-center shrink-0 shadow-sm">3</span>
+            <h2 class="text-[1.45rem] sm:text-[1.55rem] font-bold text-[#92400e]">第 3 步：想添置邊本書？</h2>
+          </div>
+          <span class="px-3.5 py-1 rounded-full bg-[#fef3c7] text-[#92400e] text-[1.1rem] font-bold border border-[#fde68a]">書名或影相二選一</span>
+        </div>
+
+        <!-- 書名大輸入框 -->
+        <div>
+          <label for="bookTitleInput" class="block text-[1.25rem] font-bold text-[#334155] mb-2.5">
+            ✏️ 方法一：輸入你想睇嘅書名
+          </label>
+          <input type="text" id="bookTitleInput" placeholder="例如：屁屁偵探、科學大百科..."
+            class="w-full text-[1.3rem] sm:text-[1.4rem] px-5 py-4 rounded-2xl border-2 border-[#fcd34d] bg-[#fffdf7] focus:outline-none focus:border-[#f59e0b]" />
+        </div>
+
+        <!-- 分隔提示 -->
+        <div class="my-6 text-center">
+          <span class="inline-block px-5 py-1.5 rounded-full bg-[#fff3e6] text-[#c2410c] text-[1.25rem] font-bold border border-[#fed7aa]">
+            —— 或者唔識打字？直接影張相啦！ ——
+          </span>
+        </div>
+
+        <!-- 兩個並排大按鈕：即刻影相 / 揀選相片 -->
+        <div>
+          <input type="file" id="cameraFileInput" accept="image/*" capture="environment" class="hidden" />
+          <input type="file" id="galleryFileInput" accept="image/*" class="hidden" />
+
+          <div id="photoButtonsRow" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button type="button" id="cameraBtn"
+              class="touch-btn flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-3xl bg-gradient-to-b from-[#38bdf8] to-[#0284c7] text-white shadow-md hover:brightness-105 border-b-4 border-[#0369a1]">
+              <span class="text-5xl">📷</span>
+              <span class="text-[1.35rem] font-bold">📷 即刻影相</span>
+              <span class="text-[1.05rem] opacity-95">打開相機影低書本封面</span>
+            </button>
+
+            <button type="button" id="galleryBtn"
+              class="touch-btn flex flex-col items-center justify-center gap-2 py-6 px-4 rounded-3xl bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white shadow-md hover:brightness-105 border-b-4 border-[#c2410c]">
+              <span class="text-5xl">🖼️</span>
+              <span class="text-[1.35rem] font-bold">🖼️ 揀選相片</span>
+              <span class="text-[1.05rem] opacity-95">從相簿揀選書本圖片</span>
+            </button>
+          </div>
+
+          <!-- 圖片預覽與移除按鈕 -->
+          <div id="photoPreviewContainer" class="hidden mt-4 p-5 rounded-3xl bg-[#f0f9ff] border-2 border-[#7dd3fc] text-center">
+            <p class="text-[1.2rem] font-bold text-[#0369a1] mb-3">✅ 已成功加入書本相片！</p>
+            <img id="photoPreviewImg" src="" alt="書本封面相片預覽"
+              class="mx-auto max-h-64 w-auto rounded-2xl shadow-md border-4 border-white object-contain bg-white" />
+            <div class="mt-4">
+              <button type="button" id="removePhotoBtn"
+                class="touch-btn inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#fee2e2] hover:bg-[#fecaca] text-[#b91c1c] text-[1.2rem] font-bold border-2 border-[#fca5a5]">
+                <span>❌ 移除相片</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 第 4 步：圖書類別 -->
+      <section id="step4Card" class="wish-card p-6 sm:p-8 border-2 border-[#c7d2fe]">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-full bg-[#6366f1] text-white text-[1.35rem] font-bold flex items-center justify-center shrink-0 shadow-sm">4</span>
+            <h2 class="text-[1.45rem] sm:text-[1.55rem] font-bold text-[#3730a3]">第 4 步：圖書類別</h2>
+          </div>
+          <span class="px-3.5 py-1 rounded-full bg-[#eef2ff] text-[#4338ca] text-[1.1rem] font-bold">點選一張卡片</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+          <button type="button" data-category="繪本故事"
+            class="touch-btn cat-btn relative flex flex-col items-center justify-center py-5 px-3 rounded-2xl border-2 border-[#e2e8f0] bg-[#f8fafc] hover:bg-[#fffbeb]">
+            <span class="cat-check hidden absolute top-2.5 right-3 text-[#d97706] text-xl font-bold">✔</span>
+            <span class="text-4xl mb-2">📚</span>
+            <span class="text-[1.2rem] sm:text-[1.25rem] font-bold">繪本故事</span>
+          </button>
+
+          <button type="button" data-category="科普百科"
+            class="touch-btn cat-btn relative flex flex-col items-center justify-center py-5 px-3 rounded-2xl border-2 border-[#e2e8f0] bg-[#f8fafc] hover:bg-[#fffbeb]">
+            <span class="cat-check hidden absolute top-2.5 right-3 text-[#d97706] text-xl font-bold">✔</span>
+            <span class="text-4xl mb-2">🔬</span>
+            <span class="text-[1.2rem] sm:text-[1.25rem] font-bold">科普百科</span>
+          </button>
+
+          <button type="button" data-category="漫畫圖鑑"
+            class="touch-btn cat-btn relative flex flex-col items-center justify-center py-5 px-3 rounded-2xl border-2 border-[#e2e8f0] bg-[#f8fafc] hover:bg-[#fffbeb]">
+            <span class="cat-check hidden absolute top-2.5 right-3 text-[#d97706] text-xl font-bold">✔</span>
+            <span class="text-4xl mb-2">🎨</span>
+            <span class="text-[1.2rem] sm:text-[1.25rem] font-bold">漫畫圖鑑</span>
+          </button>
+
+          <button type="button" data-category="文學小說"
+            class="touch-btn cat-btn relative flex flex-col items-center justify-center py-5 px-3 rounded-2xl border-2 border-[#e2e8f0] bg-[#f8fafc] hover:bg-[#fffbeb]">
+            <span class="cat-check hidden absolute top-2.5 right-3 text-[#d97706] text-xl font-bold">✔</span>
+            <span class="text-4xl mb-2">📖</span>
+            <span class="text-[1.2rem] sm:text-[1.25rem] font-bold">文學小說</span>
+          </button>
+
+          <button type="button" data-category="藝術手工"
+            class="touch-btn cat-btn relative flex flex-col items-center justify-center py-5 px-3 rounded-2xl border-2 border-[#e2e8f0] bg-[#f8fafc] hover:bg-[#fffbeb]">
+            <span class="cat-check hidden absolute top-2.5 right-3 text-[#d97706] text-xl font-bold">✔</span>
+            <span class="text-4xl mb-2">🧶</span>
+            <span class="text-[1.2rem] sm:text-[1.25rem] font-bold">藝術手工</span>
+          </button>
+
+          <button type="button" data-category="其他好書"
+            class="touch-btn cat-btn relative flex flex-col items-center justify-center py-5 px-3 rounded-2xl border-2 border-[#e2e8f0] bg-[#f8fafc] hover:bg-[#fffbeb]">
+            <span class="cat-check hidden absolute top-2.5 right-3 text-[#d97706] text-xl font-bold">✔</span>
+            <span class="text-4xl mb-2">🌈</span>
+            <span class="text-[1.2rem] sm:text-[1.25rem] font-bold">其他好書</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 第 5 步：書本 ISBN 編號（不顯示「選填，唔知可以唔填」字句） -->
+      <section id="step5Card" class="wish-card p-6 sm:p-8 border-2 border-[#fed7aa]">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="w-10 h-10 rounded-full bg-[#fb923c] text-white text-[1.35rem] font-bold flex items-center justify-center shrink-0 shadow-sm">5</span>
+          <h2 class="text-[1.45rem] sm:text-[1.55rem] font-bold text-[#9a3412]">第 5 步：書本 ISBN 編號</h2>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-4 bg-[#fffaf5] p-4 rounded-2xl border border-[#fed7aa] mb-4">
+          <!-- SVG 書本背面條碼示意圖 -->
+          <svg viewBox="0 0 132 66" class="w-32 h-16 shrink-0 bg-white p-2 rounded-xl border border-[#cbd5e1] shadow-xs" aria-hidden="true">
+            <text x="8" y="13" font-size="9.5" font-family="monospace" fill="#1e293b" font-weight="bold">ISBN 978-988-...</text>
+            <rect x="10" y="17" width="3" height="33" fill="#1e293b"/>
+            <rect x="16" y="17" width="2" height="33" fill="#1e293b"/>
+            <rect x="22" y="17" width="5" height="33" fill="#1e293b"/>
+            <rect x="31" y="17" width="2" height="33" fill="#1e293b"/>
+            <rect x="37" y="17" width="4" height="33" fill="#1e293b"/>
+            <rect x="45" y="17" width="2" height="33" fill="#1e293b"/>
+            <rect x="51" y="17" width="6" height="33" fill="#1e293b"/>
+            <rect x="61" y="17" width="2" height="33" fill="#1e293b"/>
+            <rect x="67" y="17" width="4" height="33" fill="#1e293b"/>
+            <rect x="76" y="17" width="3" height="33" fill="#1e293b"/>
+            <rect x="83" y="17" width="5" height="33" fill="#1e293b"/>
+            <rect x="93" y="17" width="2" height="33" fill="#1e293b"/>
+            <rect x="99" y="17" width="4" height="33" fill="#1e293b"/>
+            <rect x="108" y="17" width="3" height="33" fill="#1e293b"/>
+            <text x="12" y="61" font-size="8.5" font-family="monospace" fill="#475569">9 789881 234567</text>
+          </svg>
+          <p class="text-[1.15rem] sm:text-[1.2rem] text-[#7c2d12] font-bold leading-relaxed text-center sm:text-left">
+            書本封底條碼上面嘅 13 位數字編號
+          </p>
+        </div>
+
+        <input type="text" id="isbnInput" inputmode="numeric" placeholder="例如：9789881234567"
+          class="w-full text-[1.3rem] px-5 py-4 rounded-2xl border-2 border-[#fed7aa] bg-white focus:outline-none focus:border-[#fb923c]" />
+      </section>
+
+      <!-- 底部超大漸層許願按鈕 -->
+      <section class="pt-1 pb-2">
+        <button type="submit" id="submitWishBtn"
+          class="touch-btn w-full py-6 px-6 rounded-[2.25rem] bg-gradient-to-r from-[#0284c7] via-[#38bdf8] to-[#f97316] text-white text-[1.6rem] sm:text-[1.85rem] font-bold shadow-xl hover:brightness-105 border-b-8 border-[#0369a1] flex items-center justify-center gap-3">
+          <span>🪄 投入許願池 ✨</span>
+        </button>
+      </section>
+
+    </form>
+
+    <!-- ==================== 頁面最底部：老師管理專區（密碼 0430 鎖定保護） ==================== -->
+    <footer class="pt-3 pb-10">
+      <details id="teacherDetails" class="bg-white/95 rounded-[2rem] border-2 border-[#cbd5e1] p-5 sm:p-7 shadow-sm">
+        <summary class="cursor-pointer text-[1.2rem] sm:text-[1.3rem] text-[#334155] font-bold select-none flex items-center justify-center gap-2 text-center">
+          <span>🔑 老師管理專區（查看已收集書願／雲端設定／匯出資料）</span>
+        </summary>
+
+        <!-- 狀態 A：密碼鎖定畫面（預設顯示） -->
+        <div id="teacherLockGate" class="mt-6 pt-6 border-t-2 border-[#e2e8f0] text-center max-w-md mx-auto">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#fff3e6] border-2 border-[#fdba74] flex items-center justify-center text-3xl">
+            🔐
+          </div>
+          <h3 class="text-[1.35rem] font-bold text-[#1e293b] mb-1">老師管理專區已上鎖</h3>
+          <p class="text-[1.1rem] text-[#64748b] mb-4">請輸入 4 位數字管理密碼以解鎖面板</p>
+
+          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <input type="password" id="teacherPwdInput" maxlength="4" inputmode="numeric" placeholder="輸入 4 位數字密碼"
+              class="w-full sm:w-56 text-center tracking-[0.35em] text-[1.4rem] font-bold px-4 py-3 rounded-2xl border-2 border-[#cbd5e1] bg-[#f8fafc] focus:outline-none focus:border-[#0284c7]" />
+            <button type="button" id="unlockTeacherBtn"
+              class="touch-btn px-6 py-3 rounded-2xl bg-[#0284c7] hover:bg-[#0369a1] text-white text-[1.2rem] font-bold shadow-sm">
+              解鎖進入
+            </button>
+          </div>
+
+          <!-- 柔和紅色錯誤提示 -->
+          <p id="pwdErrorText" class="hidden mt-3 px-4 py-2 rounded-xl bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[1.1rem] font-bold">
+            ❌ 密碼唔啱呀，請重新輸入 4 位數字密碼！
+          </p>
+        </div>
+
+        <!-- 狀態 B：解鎖後的老師管理面板 -->
+        <div id="teacherUnlockedPanel" class="hidden mt-6 pt-6 border-t-2 border-[#e2e8f0] space-y-6">
+          <!-- 面板頂部列：標題與一鍵重新上鎖按鈕 -->
+          <div class="flex items-center justify-between flex-wrap gap-3">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">📋</span>
+              <h3 class="text-[1.35rem] font-bold text-[#0369a1]">書願管理與採購匯出面板</h3>
+            </div>
+            <button type="button" id="lockTeacherBtn"
+              class="touch-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#334155] border border-[#cbd5e1] text-[1.1rem] font-bold">
+              <span>🔒 鎖定專區</span>
+            </button>
+          </div>
+
+          <!-- 雲端同步設定（Google 試算表 & 雲端硬碟） -->
+          <div class="bg-[#f0f9ff] p-5 rounded-2xl border-2 border-[#bae6fd] space-y-3">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h4 class="text-[1.2rem] font-bold text-[#0369a1] flex items-center gap-2">
+                <span>☁️ 雲端同步設定（Google 試算表 & 雲端硬碟）</span>
+              </h4>
+              <span id="cloudBadge" class="px-3 py-0.5 rounded-full text-sm font-bold bg-[#e2e8f0] text-[#475569]">
+                ⚪ 尚未設定雲端網址（目前僅存於本機）
+              </span>
+            </div>
+            <p class="text-[1.02rem] text-[#334155] leading-relaxed">
+              貼上 Google Apps Script 部署後的網頁應用程式網址（<code class="bg-white px-1.5 py-0.5 rounded border border-[#cbd5e1]">https://script.google.com/macros/s/.../exec</code>），學生送出書願後便會自動同步至試算表及雲端硬碟：
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="url" id="cloudScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full text-[1.05rem] px-4 py-2.5 rounded-xl border-2 border-[#7dd3fc] bg-white focus:outline-none focus:border-[#0284c7]" />
+              <div class="flex gap-2 shrink-0">
+                <button type="button" id="saveCloudUrlBtn"
+                  class="touch-btn px-4 py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-[1.05rem]">
+                  💾 儲存設定
+                </button>
+                <button type="button" id="testCloudUrlBtn"
+                  class="touch-btn px-4 py-2.5 rounded-xl bg-white hover:bg-[#e0f2fe] text-[#0369a1] border-2 border-[#7dd3fc] font-bold text-[1.05rem]">
+                  🧪 測試連線
+                </button>
+              </div>
+            </div>
+            <p id="cloudTestFeedback" class="hidden text-[1.05rem] font-bold px-3.5 py-2 rounded-xl"></p>
+          </div>
+
+          <!-- 統計摘要區：總書願數量及各班級書願數標籤 -->
+          <div class="bg-[#f8fafc] p-5 rounded-2xl border border-[#e2e8f0]">
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+              <p class="text-[1.3rem] font-bold text-[#1e3a8a]">
+                📚 本機已收集書願：<span id="totalWishCount" class="text-[#0284c7] text-[1.55rem]">0</span> 項
+              </p>
+            </div>
+            <div id="classStatsContainer" class="flex flex-wrap gap-2">
+              <!-- 由 JS 動態生成各班級標籤 -->
+            </div>
+          </div>
+
+          <!-- 功能按鈕列 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <button type="button" id="exportCsvBtn"
+              class="touch-btn py-3.5 px-4 rounded-2xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold text-[1.15rem] shadow-sm">
+              📊 匯出 Excel 表格 (CSV)
+            </button>
+            <button type="button" id="exportHtmlBtn"
+              class="touch-btn py-3.5 px-4 rounded-2xl bg-[#10b981] hover:bg-[#059669] text-white font-bold text-[1.15rem] shadow-sm">
+              🖨️ 匯出含相片採購報告 (HTML)
+            </button>
+            <button type="button" id="clearAllBtn"
+              class="touch-btn py-3.5 px-4 rounded-2xl bg-[#fee2e2] hover:bg-[#fecaca] text-[#b91c1c] font-bold text-[1.15rem]">
+              🗑️ 清空本機紀錄
+            </button>
+          </div>
+
+          <!-- 二次確認清空提示 -->
+          <div id="clearConfirmBox" class="hidden p-4 rounded-2xl bg-[#fef2f2] border-2 border-[#fca5a5] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span class="text-[1.15rem] text-[#991b1b] font-bold">⚠️ 確定要清空本機全部學生書願紀錄嗎？（不影響已傳送至 Google 試算表的資料）</span>
+            <div class="flex gap-3 shrink-0">
+              <button type="button" id="confirmClearYes" class="touch-btn px-5 py-2 rounded-xl bg-[#dc2626] text-white font-bold text-[1.1rem]">確定清空</button>
+              <button type="button" id="confirmClearNo" class="touch-btn px-5 py-2 rounded-xl bg-white border border-[#cbd5e1] text-[#334155] font-bold text-[1.1rem]">取消</button>
+            </div>
+          </div>
+
+          <!-- 紀錄卡片列表（由新到舊） -->
+          <div id="wishRecordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- 由 JS 動態生成 -->
+          </div>
+        </div>
+      </details>
+    </footer>
+
+  </div>
+
+  <!-- ==================== 柔和全屏慶祝視窗 ==================== -->
+  <div id="celebrationOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0f172a]/55 backdrop-blur-sm p-4">
+    <div class="bg-gradient-to-b from-[#FFF9F2] via-[#f0f9ff] to-[#ecfdf5] rounded-[2.5rem] max-w-lg w-full p-8 sm:p-10 text-center border-4 border-[#7dd3fc] shadow-2xl relative overflow-hidden">
+      <!-- 水波紋擴散與發光書本飄起 SVG 動畫 -->
+      <div class="relative w-52 h-52 mx-auto mb-4 flex items-center justify-center">
+        <div class="absolute w-24 h-24 rounded-full border-4 border-[#38bdf8]" style="animation: waterRipple 1.9s ease-out infinite;"></div>
+        <div class="absolute w-24 h-24 rounded-full border-4 border-[#fb923c]" style="animation: waterRipple 1.9s ease-out 0.65s infinite;"></div>
+
+        <svg viewBox="0 0 140 140" class="w-36 h-36 animate-book-rise drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- 發光圓環 -->
+          <circle cx="70" cy="70" r="54" fill="#fef3c7" opacity="0.75"/>
+          <circle cx="70" cy="70" r="40" fill="#e0f2fe" opacity="0.85"/>
+          <!-- 星星點綴 -->
+          <path d="M28 36L31 43L38 46L31 49L28 56L25 49L18 46L25 43L28 36Z" fill="#f59e0b"/>
+          <path d="M112 30L115 37L122 40L115 43L112 50L109 43L102 40L109 37L112 30Z" fill="#fb923c"/>
+          <circle cx="108" cy="96" r="4.5" fill="#38bdf8"/>
+          <circle cx="32" cy="94" r="4" fill="#34d399"/>
+          <!-- 展開的發光魔法書本 -->
+          <path d="M36 52C36 48 40 45 44 45H70V95H44C40 95 36 92 36 88V52Z" fill="#ffffff" stroke="#0284c7" stroke-width="3.2"/>
+          <path d="M104 52C104 48 100 45 96 45H70V95H96C100 95 104 92 104 88V52Z" fill="#ffffff" stroke="#0284c7" stroke-width="3.2"/>
+          <line x1="46" y1="58" x2="62" y2="58" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+          <line x1="46" y1="68" x2="62" y2="68" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+          <line x1="78" y1="58" x2="94" y2="58" stroke="#fdba74" stroke-width="3" stroke-linecap="round"/>
+          <line x1="78" y1="68" x2="94" y2="68" stroke="#fdba74" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <h3 class="text-[1.8rem] sm:text-[2.1rem] font-bold text-[#0369a1] mb-2 leading-snug">
+        願望已經飛入圖書館許願池啦！✨
+      </h3>
+      <p class="text-[1.2rem] text-[#475569] mb-4">
+        多謝你嘅推介，圖書館老師好快就會睇到你嘅書願㗎！🌟
+      </p>
+
+      <!-- 雲端同步狀態提示標籤 -->
+      <div id="cloudSyncStatusPill" class="inline-block px-4 py-1.5 rounded-full text-[1.05rem] font-bold mb-6 bg-[#e0f2fe] text-[#0369a1] border border-[#7dd3fc]">
+        💾 已儲存書願紀錄
+      </div>
+
+      <button type="button" id="wishAgainBtn"
+        class="touch-btn w-full py-4 sm:py-5 px-6 rounded-full bg-gradient-to-r from-[#0284c7] to-[#f97316] hover:brightness-105 text-white text-[1.45rem] font-bold shadow-lg">
+        🪄 再許一個願望
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // 1. 常數與雲端網址設定（老師可於此填入預設 Google Apps Script exec 網址）
+    // ========================================================
+    const STORAGE_KEY = "library_wishing_well_data_v1";
+    const CLOUD_URL_KEY = "library_wishing_well_script_url_v1";
+    const TEACHER_PIN = "0430";
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwUk_jHLOPHC26oCPHPk6DIW0B3Qc1DlV_FO0wk5E-iL5dVauPguwpniswKgehyjxE47w/exec"; // 老師可直接將 https://script.google.com/macros/s/.../exec 貼在此處再發佈
+
+    let soundEnabled = true;
+    let selectedCategory = "";
+    let compressedPhotoBase64 = "";
+
+    const wishingForm = document.getElementById("wishingForm");
+    const selectedClassInput = document.getElementById("selectedClassInput");
+    const studentNameInput = document.getElementById("studentNameInput");
+    const bookTitleInput = document.getElementById("bookTitleInput");
+    const isbnInput = document.getElementById("isbnInput");
+
+    const cameraFileInput = document.getElementById("cameraFileInput");
+    const galleryFileInput = document.getElementById("galleryFileInput");
+    const photoButtonsRow = document.getElementById("photoButtonsRow");
+    const photoPreviewContainer = document.getElementById("photoPreviewContainer");
+    const photoPreviewImg = document.getElementById("photoPreviewImg");
+
+    const friendlyAlert = document.getElementById("friendlyAlert");
+    const friendlyAlertMsg = document.getElementById("friendlyAlertMsg");
+    const celebrationOverlay = document.getElementById("celebrationOverlay");
+    const cloudSyncStatusPill = document.getElementById("cloudSyncStatusPill");
+
+    function getActiveCloudUrl() {
+      const saved = (localStorage.getItem(CLOUD_URL_KEY) || "").trim();
+      return saved || DEFAULT_SCRIPT_URL.trim();
+    }
+
+    // ========================================================
+    // 2. Web Audio API 合成柔和清脆水滴與風鈴音效
+    // ========================================================
+    function playSoftChime(type = "tap") {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+
+        if (type === "wish") {
+          // 柔和風鈴和弦 + 清脆水滴聲
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const start = ctx.currentTime + idx * 0.1;
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.15, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.7);
+          });
+
+          // 清脆水滴上揚音
+          const dropOsc = ctx.createOscillator();
+          const dropGain = ctx.createGain();
+          dropOsc.type = "sine";
+          const dropStart = ctx.currentTime + 0.45;
+          dropOsc.frequency.setValueAtTime(440, dropStart);
+          dropOsc.frequency.exponentialRampToValueAtTime(1020, dropStart + 0.18);
+
+          dropGain.gain.setValueAtTime(0.001, dropStart);
+          dropGain.gain.exponentialRampToValueAtTime(0.18, dropStart + 0.025);
+          dropGain.gain.exponentialRampToValueAtTime(0.0001, dropStart + 0.25);
+
+          dropOsc.connect(dropGain);
+          dropGain.connect(ctx.destination);
+          dropOsc.start(dropStart);
+          dropOsc.stop(dropStart + 0.28);
+        } else {
+          // 輕觸水滴音
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(600, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(920, ctx.currentTime + 0.12);
+
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime);
+          osc.stop(ctx.currentTime + 0.2);
+        }
+      } catch (e) {
+        // 忽略瀏覽器未互動前的音訊限制
+      }
+    }
+
+    document.getElementById("soundToggleBtn").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundIcon").textContent = soundEnabled ? "🔊" : "🔇";
+      document.getElementById("soundText").textContent = soundEnabled ? "音效開" : "靜音";
+      if (soundEnabled) playSoftChime("tap");
+    });
+
+    // ========================================================
+    // 3. 第 1 步：班別大按鈕與輸入欄雙向同步
+    // ========================================================
+    const classButtons = document.querySelectorAll(".class-btn");
+
+    function updateClassHighlights(value) {
+      const val = value.trim();
+      classButtons.forEach((btn) => {
+        const matched = btn.dataset.class === val;
+        btn.classList.toggle("selected", matched);
+        const mark = btn.querySelector(".check-mark");
+        if (mark) mark.classList.toggle("hidden", !matched);
+      });
+    }
+
+    classButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSoftChime("tap");
+        hideFriendlyAlert();
+        const picked = btn.dataset.class;
+        selectedClassInput.value = selectedClassInput.value.trim() === picked ? "" : picked;
+        updateClassHighlights(selectedClassInput.value);
+      });
+    });
+
+    selectedClassInput.addEventListener("input", () => {
+      hideFriendlyAlert();
+      updateClassHighlights(selectedClassInput.value);
+    });
+
+    // ========================================================
+    // 4. 第 4 步：圖書類別點選
+    // ========================================================
+    const categoryButtons = document.querySelectorAll(".cat-btn");
+
+    categoryButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        playSoftChime("tap");
+        const val = btn.dataset.category;
+        if (selectedCategory === val) {
+          selectedCategory = "";
+          btn.classList.remove("selected");
+          btn.querySelector(".cat-check").classList.add("hidden");
+        } else {
+          categoryButtons.forEach((b) => {
+            b.classList.remove("selected");
+            b.querySelector(".cat-check").classList.add("hidden");
+          });
+          selectedCategory = val;
+          btn.classList.add("selected");
+          btn.querySelector(".cat-check").classList.remove("hidden");
+        }
+      });
+    });
+
+    // ========================================================
+    // 5. 第 3 步：即刻影相／揀選相片與 Canvas 自動壓縮（最大寬度 720px，JPEG 0.78）
+    // ========================================================
+    document.getElementById("cameraBtn").addEventListener("click", () => cameraFileInput.click());
+    document.getElementById("galleryBtn").addEventListener("click", () => galleryFileInput.click());
+
+    function compressImage(file, maxWidth = 720, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImage(file, 720, 0.78);
+        compressedPhotoBase64 = compressed;
+        photoPreviewImg.src = compressed;
+        photoPreviewContainer.classList.remove("hidden");
+        photoButtonsRow.classList.add("hidden");
+        hideFriendlyAlert();
+        playSoftChime("tap");
+      } catch (err) {
+        showFriendlyAlert("相片讀取唔到呀，請再試一次或者直接寫低書名啦～", document.getElementById("step3Card"));
+      }
+    }
+
+    cameraFileInput.addEventListener("change", handlePhotoSelected);
+    galleryFileInput.addEventListener("change", handlePhotoSelected);
+
+    document.getElementById("removePhotoBtn").addEventListener("click", () => {
+      compressedPhotoBase64 = "";
+      photoPreviewImg.src = "";
+      cameraFileInput.value = "";
+      galleryFileInput.value = "";
+      photoPreviewContainer.classList.add("hidden");
+      photoButtonsRow.classList.remove("hidden");
+    });
+
+    // ========================================================
+    // 6. localStorage 資料讀寫與首次開啟預設 2 筆示範書願
+    // ========================================================
+    function initDemoDataIfEmpty() {
+      const existingRaw = localStorage.getItem(STORAGE_KEY);
+      if (existingRaw === null) {
+        const demoItems = [
+          {
+            id: 1732694400001,
+            time: "2026/11/30 10:15:00",
+            className: "初小B",
+            studentName: "陳小明",
+            title: "屁屁偵探",
+            category: "繪本故事",
+            isbn: "9789865544126",
+            image: ""
+          },
+          {
+            id: 1732698000002,
+            time: "2026/11/30 14:20:00",
+            className: "初中A",
+            studentName: "李美玲",
+            title: "AI 時代的資訊素養",
+            category: "科普百科",
+            isbn: "9789888765432",
+            image: ""
+          }
+        ];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(demoItems));
+      }
+    }
+
+    function loadWishRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveWishRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        return true;
+      } catch (err) {
+        showFriendlyAlert("儲存空間已滿，請先請老師匯出並清理舊紀錄！");
+        return false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ========================================================
+    // 7. 雲端傳送函式（傳送至 Google Apps Script）
+    // ========================================================
+    async function sendWishToCloud(record) {
+      const url = getActiveCloudUrl();
+      if (!url) return { sent: false, reason: "no_url" };
+
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            className: record.className,
+            studentName: record.studentName,
+            bookTitle: record.title,
+            category: record.category,
+            isbn: record.isbn,
+            photoBase64: record.image
+          })
+        });
+        return { sent: true };
+      } catch (err) {
+        return { sent: false, reason: "network_error" };
+      }
+    }
+
+    // ========================================================
+    // 8. 表單驗證與送出互動
+    // ========================================================
+    function showFriendlyAlert(msg, targetElement = null) {
+      friendlyAlertMsg.textContent = msg;
+      friendlyAlert.classList.remove("hidden");
+      const scrollTarget = targetElement || friendlyAlert;
+      scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function hideFriendlyAlert() {
+      friendlyAlert.classList.add("hidden");
+    }
+
+    function resetAllFields() {
+      wishingForm.reset();
+      selectedCategory = "";
+      compressedPhotoBase64 = "";
+
+      updateClassHighlights("");
+
+      categoryButtons.forEach((b) => {
+        b.classList.remove("selected");
+        b.querySelector(".cat-check").classList.add("hidden");
+      });
+
+      photoPreviewImg.src = "";
+      photoPreviewContainer.classList.add("hidden");
+      photoButtonsRow.classList.remove("hidden");
+      hideFriendlyAlert();
+    }
+
+    wishingForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideFriendlyAlert();
+
+      const className = selectedClassInput.value.trim();
+      const studentName = studentNameInput.value.trim();
+      const bookTitle = bookTitleInput.value.trim();
+      const isbn = isbnInput.value.trim();
+
+      if (!className) {
+        showFriendlyAlert("請先喺【第 1 步】揀選你嘅班別呀！", document.getElementById("step1Card"));
+        return;
+      }
+
+      if (!studentName) {
+        showFriendlyAlert("請喺【第 2 步】寫低你嘅學生姓名呀！", document.getElementById("step2Card"));
+        return;
+      }
+
+      if (!bookTitle && !compressedPhotoBase64) {
+        showFriendlyAlert("請喺【第 3 步】寫低「書名」或者「上傳書本相片」其中一項呀！", document.getElementById("step3Card"));
+        return;
+      }
+
+      const newRecord = {
+        id: Date.now(),
+        time: new Date().toLocaleString("zh-HK", { hour12: false }),
+        className,
+        studentName,
+        title: bookTitle,
+        category: selectedCategory,
+        isbn,
+        image: compressedPhotoBase64
+      };
+
+      const records = loadWishRecords();
+      records.push(newRecord);
+      if (!saveWishRecords(records)) return;
+
+      renderTeacherPanel();
+      resetAllFields();
+
+      // 顯示慶祝畫面與音效
+      playSoftChime("wish");
+      celebrationOverlay.classList.remove("hidden");
+      celebrationOverlay.classList.add("flex");
+
+      const activeUrl = getActiveCloudUrl();
+      if (activeUrl) {
+        cloudSyncStatusPill.textContent = "☁️ 正在同步傳送至圖書館雲端收集表...";
+        cloudSyncStatusPill.className = "inline-block px-4 py-1.5 rounded-full text-[1.05rem] font-bold mb-6 bg-[#e0f2fe] text-[#0369a1] border border-[#7dd3fc]";
+        const res = await sendWishToCloud(newRecord);
+        if (res.sent) {
+          cloudSyncStatusPill.textContent = "☁️ 已同步傳送至圖書館雲端收集表！";
+          cloudSyncStatusPill.className = "inline-block px-4 py-1.5 rounded-full text-[1.05rem] font-bold mb-6 bg-[#dcfce7] text-[#15803d] border border-[#86efac]";
+        } else {
+          cloudSyncStatusPill.textContent = "💾 已暫存於本機（雲端傳送稍後重試）";
+          cloudSyncStatusPill.className = "inline-block px-4 py-1.5 rounded-full text-[1.05rem] font-bold mb-6 bg-[#fef3c7] text-[#92400e] border border-[#fde68a]";
+        }
+      } else {
+        cloudSyncStatusPill.textContent = "💾 已儲存書願紀錄";
+        cloudSyncStatusPill.className = "inline-block px-4 py-1.5 rounded-full text-[1.05rem] font-bold mb-6 bg-[#e0f2fe] text-[#0369a1] border border-[#7dd3fc]";
+      }
+    });
+
+    document.getElementById("wishAgainBtn").addEventListener("click", () => {
+      celebrationOverlay.classList.add("hidden");
+      celebrationOverlay.classList.remove("flex");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // ========================================================
+    // 9. 老師管理專區：密碼鎖定 (0430)、雲端設定、統計、渲染與匯出
+    // ========================================================
+    const teacherDetails = document.getElementById("teacherDetails");
+    const teacherLockGate = document.getElementById("teacherLockGate");
+    const teacherUnlockedPanel = document.getElementById("teacherUnlockedPanel");
+    const teacherPwdInput = document.getElementById("teacherPwdInput");
+    const pwdErrorText = document.getElementById("pwdErrorText");
+
+    const cloudScriptUrlInput = document.getElementById("cloudScriptUrlInput");
+    const cloudBadge = document.getElementById("cloudBadge");
+    const cloudTestFeedback = document.getElementById("cloudTestFeedback");
+
+    function refreshCloudConfigUI() {
+      const currentUrl = getActiveCloudUrl();
+      cloudScriptUrlInput.value = currentUrl;
+      if (currentUrl) {
+        cloudBadge.textContent = "🟢 已連接 Google 雲端試算表";
+        cloudBadge.className = "px-3 py-0.5 rounded-full text-sm font-bold bg-[#dcfce7] text-[#15803d]";
+      } else {
+        cloudBadge.textContent = "⚪ 尚未設定雲端網址（目前僅存於本機）";
+        cloudBadge.className = "px-3 py-0.5 rounded-full text-sm font-bold bg-[#e2e8f0] text-[#475569]";
+      }
+    }
+
+    document.getElementById("saveCloudUrlBtn").addEventListener("click", () => {
+      const val = cloudScriptUrlInput.value.trim();
+      localStorage.setItem(CLOUD_URL_KEY, val);
+      refreshCloudConfigUI();
+      cloudTestFeedback.classList.remove("hidden");
+      if (val) {
+        cloudTestFeedback.textContent = "✅ 已儲存雲端接收網址！學生送出書願後會自動寫入 Google 試算表。";
+        cloudTestFeedback.className = "text-[1.05rem] font-bold px-3.5 py-2 rounded-xl bg-[#dcfce7] text-[#15803d]";
+      } else {
+        cloudTestFeedback.textContent = "ℹ️ 已清除自訂網址，目前僅儲存於本機裝置。";
+        cloudTestFeedback.className = "text-[1.05rem] font-bold px-3.5 py-2 rounded-xl bg-[#f1f5f9] text-[#334155]";
+      }
+    });
+
+    document.getElementById("testCloudUrlBtn").addEventListener("click", async () => {
+      const val = cloudScriptUrlInput.value.trim();
+      cloudTestFeedback.classList.remove("hidden");
+      if (!val || !val.startsWith("https://script.google.com/")) {
+        cloudTestFeedback.textContent = "⚠️ 請先貼上以 https://script.google.com/ 開頭的完整 exec 網址再測試！";
+        cloudTestFeedback.className = "text-[1.05rem] font-bold px-3.5 py-2 rounded-xl bg-[#fef2f2] text-[#dc2626]";
+        return;
+      }
+
+      localStorage.setItem(CLOUD_URL_KEY, val);
+      refreshCloudConfigUI();
+
+      cloudTestFeedback.textContent = "⏳ 正在傳送一筆測試書願到你的 Google 試算表...";
+      cloudTestFeedback.className = "text-[1.05rem] font-bold px-3.5 py-2 rounded-xl bg-[#e0f2fe] text-[#0369a1]";
+
+      const res = await sendWishToCloud({
+        className: "測試班別",
+        studentName: "老師連線測試",
+        title: "圖書館許願池連線測試書目",
+        category: "其他好書",
+        isbn: "9780000000000",
+        image: ""
+      });
+
+      if (res.sent) {
+        cloudTestFeedback.textContent = "🎉 測試請求已送出！請打開你的 Google 試算表查看是否已新增一列「老師連線測試」。";
+        cloudTestFeedback.className = "text-[1.05rem] font-bold px-3.5 py-2 rounded-xl bg-[#dcfce7] text-[#15803d]";
+      } else {
+        cloudTestFeedback.textContent = "❌ 連線失敗，請檢查網址是否正確或裝置網絡是否正常。";
+        cloudTestFeedback.className = "text-[1.05rem] font-bold px-3.5 py-2 rounded-xl bg-[#fef2f2] text-[#dc2626]";
+      }
+    });
+
+    function lockTeacherZone() {
+      teacherPwdInput.value = "";
+      pwdErrorText.classList.add("hidden");
+      cloudTestFeedback.classList.add("hidden");
+      teacherUnlockedPanel.classList.add("hidden");
+      teacherLockGate.classList.remove("hidden");
+    }
+
+    function attemptUnlockTeacherZone() {
+      if (teacherPwdInput.value.trim() === TEACHER_PIN) {
+        pwdErrorText.classList.add("hidden");
+        teacherPwdInput.value = "";
+        teacherLockGate.classList.add("hidden");
+        teacherUnlockedPanel.classList.remove("hidden");
+        refreshCloudConfigUI();
+        renderTeacherPanel();
+        playSoftChime("tap");
+      } else {
+        pwdErrorText.classList.remove("hidden");
+        teacherPwdInput.value = "";
+        teacherPwdInput.focus();
+      }
+    }
+
+    document.getElementById("unlockTeacherBtn").addEventListener("click", attemptUnlockTeacherZone);
+
+    teacherPwdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        attemptUnlockTeacherZone();
+      }
+    });
+
+    teacherPwdInput.addEventListener("input", () => {
+      pwdErrorText.classList.add("hidden");
+    });
+
+    document.getElementById("lockTeacherBtn").addEventListener("click", () => {
+      lockTeacherZone();
+      teacherDetails.open = false;
+    });
+
+    // 當收起 details 時自動重新上鎖確保安全
+    teacherDetails.addEventListener("toggle", () => {
+      if (!teacherDetails.open) {
+        lockTeacherZone();
+      }
+    });
+
+    function renderTeacherPanel() {
+      const records = loadWishRecords();
+      document.getElementById("totalWishCount").textContent = records.length;
+
+      // 統計各班級書願數
+      const classMap = {};
+      records.forEach((r) => {
+        const cls = r.className || "未填班別";
+        classMap[cls] = (classMap[cls] || 0) + 1;
+      });
+
+      const classStatsContainer = document.getElementById("classStatsContainer");
+      const entries = Object.entries(classMap);
+      if (entries.length === 0) {
+        classStatsContainer.innerHTML = `<span class="text-[1.05rem] text-[#64748b]">暫無各班統計數據</span>`;
+      } else {
+        classStatsContainer.innerHTML = entries
+          .map(([cls, num]) => `
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#e0f2fe] text-[#0369a1] text-[1.05rem] font-bold">
+              <span>${escapeHtml(cls)}</span>
+              <span class="bg-white text-[#0284c7] px-2 rounded-full text-sm">${num}</span>
+            </span>
+          `)
+          .join("");
+      }
+
+      // 渲染紀錄卡片列表（由新到舊）
+      const wishRecordsGrid = document.getElementById("wishRecordsGrid");
+      if (records.length === 0) {
+        wishRecordsGrid.innerHTML = `
+          <div class="col-span-full text-center py-8 bg-[#f8fafc] rounded-2xl border border-dashed border-[#cbd5e1] text-[#64748b] text-[1.15rem]">
+            暫時未有學生書願紀錄
+          </div>
+        `;
+        return;
+      }
+
+      wishRecordsGrid.innerHTML = records
+        .slice()
+        .reverse()
+        .map((item) => {
+          const displayTitle = item.title ? `《${escapeHtml(item.title)}》` : "📷 圖片薦購書本";
+          const catTag = item.category
+            ? `<span class="inline-block bg-[#fef3c7] text-[#92400e] border border-[#fde68a] text-sm font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(item.category)}</span>`
+            : "";
+          const isbnTag = item.isbn
+            ? `<span class="inline-block bg-[#f0f9ff] text-[#0369a1] text-sm px-2.5 py-0.5 rounded-full">ISBN: ${escapeHtml(item.isbn)}</span>`
+            : "";
+          const imgBlock = item.image
+            ? `<div class="mt-3 rounded-xl overflow-hidden border border-[#e2e8f0] bg-white">
+                 <img src="${item.image}" alt="書本封面縮圖" class="w-full h-40 object-contain" />
+               </div>`
+            : "";
+
+          return `
+            <div class="bg-[#f8fafc] rounded-2xl p-4 border border-[#cbd5e1] flex flex-col justify-between shadow-xs">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <span class="inline-block px-3 py-0.5 rounded-full bg-[#0284c7] text-white text-sm font-bold">
+                    ${escapeHtml(item.className)}
+                  </span>
+                  <button type="button" data-delete-id="${item.id}"
+                    class="delete-record-btn shrink-0 px-3 py-1 rounded-xl bg-[#fee2e2] hover:bg-[#fecaca] text-[#b91c1c] text-sm font-bold">
+                    刪除
+                  </button>
+                </div>
+                <p class="text-[1.1rem] text-[#334155] font-bold mb-1">
+                  👤 學生：${escapeHtml(item.studentName)}
+                </p>
+                <h4 class="text-[1.25rem] font-bold text-[#0369a1] break-words mb-2">${displayTitle}</h4>
+                <div class="flex flex-wrap gap-1.5">
+                  ${catTag}
+                  ${isbnTag}
+                </div>
+                ${imgBlock}
+              </div>
+              <div class="mt-3 pt-2 border-t border-[#e2e8f0] text-xs text-[#64748b] text-right">
+                提交時間：${escapeHtml(item.time)}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll(".delete-record-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idToRemove = Number(btn.dataset.deleteId);
+          const updated = loadWishRecords().filter((r) => r.id !== idToRemove);
+          saveWishRecords(updated);
+          renderTeacherPanel();
+        });
+      });
+    }
+
+    // 匯出 Excel 表格 (CSV)
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const records = loadWishRecords();
+      if (records.length === 0) return;
+
+      const headers = ["提交時間", "班別", "學生姓名", "書名", "圖書類別", "ISBN", "有否附圖"];
+      const rows = [headers];
+
+      records.forEach((r) => {
+        rows.push([
+          r.time,
+          r.className,
+          r.studentName,
+          r.title || "（見附圖）",
+          r.category,
+          r.isbn,
+          r.image ? "有" : "無"
+        ]);
+      });
+
+      const csvContent = "\uFEFF" + rows
+        .map((row) => row.map((cell) => `"${String(cell || "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `圖書館許願池清單_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // 匯出含相片採購報告 (HTML)
+    document.getElementById("exportHtmlBtn").addEventListener("click", () => {
+      const records = loadWishRecords();
+      if (records.length === 0) return;
+
+      const tableRows = records.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${escapeHtml(r.time)}</td>
+          <td>${escapeHtml(r.className)}</td>
+          <td>${escapeHtml(r.studentName)}</td>
+          <td><strong>${escapeHtml(r.title || "（圖片薦購）")}</strong></td>
+          <td>${escapeHtml(r.category)}</td>
+          <td>${escapeHtml(r.isbn)}</td>
+          <td>${r.image ? `<img src="${r.image}" alt="書本封面" style="max-width:150px;max-height:150px;border-radius:8px;border:1px solid #cbd5e1;" />` : "—"}</td>
+        </tr>
+      `).join("");
+
+      const reportHtml = `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>圖書館許願池－採購報告</title>
+  <style>
+    body { font-family: "DFKai-SB", "標楷體", "Noto Sans TC", sans-serif; padding: 28px; color: #1e293b; }
+    h1 { color: #0369a1; margin-bottom: 6px; }
+    p.sub { color: #475569; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; vertical-align: middle; }
+    th { background-color: #e0f2fe; color: #0369a1; }
+    tr:nth-child(even) { background-color: #f8fafc; }
+    @media print {
+      body { padding: 0; }
+      tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <h1>✨ 圖書館許願池－學生薦購採購報告</h1>
+  <p class="sub">匯出時間：${new Date().toLocaleString("zh-HK", { hour12: false })} ｜ 總計：${records.length} 項書願</p>
+  <table>
+    <thead>
+      <tr>
+        <th>序號</th>
+        <th>提交時間</th>
+        <th>班別</th>
+        <th>學生姓名</th>
+        <th>書名</th>
+        <th>圖書類別</th>
+        <th>ISBN</th>
+        <th>書封相片</th>
+      </tr>
+    </thead>
+    <tbody>${tableRows}</tbody>
+  </table>
+</body>
+</html>`;
+
+      const blob = new Blob([reportHtml], { type: "text/html;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `圖書館許願池_含相片採購報告_${new Date().toISOString().slice(0, 10)}.html`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // 清空本機紀錄（附二次確認）
+    const clearConfirmBox = document.getElementById("clearConfirmBox");
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      clearConfirmBox.classList.remove("hidden");
+    });
+
+    document.getElementById("confirmClearNo").addEventListener("click", () => {
+      clearConfirmBox.classList.add("hidden");
+    });
+
+    document.getElementById("confirmClearYes").addEventListener("click", () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+      clearConfirmBox.classList.add("hidden");
+      renderTeacherPanel();
+    });
+
+    // 頁面初始化：若首次開啟則預載 2 筆示範書願資料
+    window.addEventListener("DOMContentLoaded", () => {
+      initDemoDataIfEmpty();
+      renderTeacherPanel();
+    });
+  </script>
+</body>
+</html>
